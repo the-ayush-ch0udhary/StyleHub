@@ -1,14 +1,14 @@
 {% load static %}
-<nav class="navbar navbar-expand-lg navbar-stylehub">
-  <div class="container-fluid px-3 px-lg-4 px-xl-5">
+<nav class="navbar navbar-expand-xl navbar-stylehub">
+  <div class="container-fluid px-3 px-xl-4 px-xxl-5">
     <!-- Brand Logo -->
     <a class="navbar-brand d-flex align-items-center gap-2 flex-shrink-0" href="{% url 'products:home' %}">
-      <img src="{% static 'img/stylehub-icon.png' %}" alt="StyleHub" class="d-inline-block" style="height: 38px; width: auto; object-fit: contain;">
+      <img src="{% static 'img/stylehub-icon.png' %}" alt="StyleHub" class="d-inline-block navbar-brand-icon" style="height: 36px; width: auto; object-fit: contain;">
       <span class="fs-4 fw-bold tracking-tight"><span style="color: #027a8d;">Style</span><span style="color: #ff6b4a;">Hub</span></span>
     </a>
 
-    <!-- Mobile Toggler Buttons -->
-    <div class="d-flex align-items-center gap-2 d-lg-none">
+    <!-- Mobile / Tablet Toggler Buttons -->
+    <div class="d-flex align-items-center gap-2 d-xl-none">
       <!-- Theme Switcher Mobile -->
       <button type="button" class="btn btn-sm btn-outline-secondary theme-toggle-btn rounded-circle p-2" aria-label="Toggle Theme">
         <i class="bi bi-moon-stars-fill"></i>
@@ -31,7 +31,7 @@
     <!-- Collapsible Content -->
     <div class="collapse navbar-collapse" id="navbarMainContent">
       <!-- Primary Links -->
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center gap-1 gap-xl-2 flex-nowrap">
+      <ul class="navbar-nav me-auto mb-2 mb-xl-0 align-items-xl-center gap-1 flex-xl-nowrap">
         <li class="nav-item">
           <a class="nav-link text-nowrap {% if request.resolver_match.url_name == 'home' %}active fw-bold text-sh-accent{% endif %}" href="{% url 'products:home' %}">Home</a>
         </li>
@@ -47,8 +47,8 @@
         <li class="nav-item">
           <a class="nav-link text-nowrap d-inline-flex align-items-center gap-1 {% if request.resolver_match.url_name == 'virtual_tryon' %}active fw-bold text-sh-accent{% endif %}" href="{% url 'products:virtual_tryon' %}">
             <i class="bi bi-camera-reels text-warning"></i>
-            <span>Virtual Try-On</span>
-            <span class="badge bg-dark text-warning border border-warning-subtle rounded-pill py-0 px-1 ms-1 font-monospace" style="font-size: 0.6rem; line-height: 1.4;">AR</span>
+            <span>AR Try-On</span>
+            <span class="badge bg-dark text-warning border border-warning-subtle rounded-pill py-0 px-1 ms-1 font-monospace d-none d-xxl-inline-block" style="font-size: 0.6rem; line-height: 1.4;">NEW</span>
           </a>
         </li>
         
@@ -74,7 +74,7 @@
         </li>
 
         <li class="nav-item">
-          <a class="nav-link text-nowrap {% if request.resolver_match.url_name == 'about' %}active fw-bold text-sh-accent{% endif %}" href="{% url 'products:about' %}">About Us</a>
+          <a class="nav-link text-nowrap {% if request.resolver_match.url_name == 'about' %}active fw-bold text-sh-accent{% endif %}" href="{% url 'products:about' %}">About</a>
         </li>
         <li class="nav-item">
           <a class="nav-link text-nowrap {% if request.resolver_match.url_name == 'contact' %}active fw-bold text-sh-accent{% endif %}" href="{% url 'products:contact' %}">Contact</a>
@@ -88,20 +88,20 @@
       </ul>
 
       <!-- Search Bar -->
-      <form class="d-flex my-2 my-lg-0 me-lg-3 search-box-wrap" action="{% url 'products:search' %}" method="GET">
+      <form class="d-flex my-2 my-xl-0 me-xl-2 search-box-wrap" action="{% url 'products:search' %}" method="GET">
         <i class="bi bi-search search-icon"></i>
-        <input class="search-input" type="search" name="q" placeholder="Search luxury fashion..." aria-label="Search" value="{{ request.GET.q|default:'' }}">
+        <input class="search-input" type="search" name="q" placeholder="Search fashion..." aria-label="Search" value="{{ request.GET.q|default:'' }}">
       </form>
 
       <!-- Right Action Items -->
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
         <!-- Theme Toggle Button -->
-        <button type="button" class="btn nav-badge-icon theme-toggle-btn d-none d-lg-inline-flex" title="Toggle Light/Dark Theme">
+        <button type="button" class="btn nav-badge-icon theme-toggle-btn d-none d-xl-inline-flex" title="Toggle Light/Dark Theme">
           <i class="bi bi-moon-stars-fill"></i>
         </button>
 
         <!-- Wishlist Link -->
-        <a href="{% url 'wishlist:wishlist_view' %}" class="nav-badge-icon d-none d-lg-inline-flex" title="My Wishlist">
+        <a href="{% url 'wishlist:wishlist_view' %}" class="nav-badge-icon d-none d-xl-inline-flex" title="My Wishlist">
           <i class="bi bi-heart"></i>
           <span id="navbar-wishlist-count" class="nav-badge-count" style="display: {% if wishlist_count > 0 %}inline-flex{% else %}none{% endif %};">
             {{ wishlist_count }}
@@ -109,7 +109,7 @@
         </a>
 
         <!-- Cart Link (Triggers Drawer) -->
-        <button type="button" class="nav-badge-icon border-0 bg-transparent cart-drawer-trigger d-none d-lg-inline-flex" data-bs-toggle="offcanvas" data-bs-target="#cartDrawerOffcanvas" title="Shopping Bag">
+        <button type="button" class="nav-badge-icon border-0 bg-transparent cart-drawer-trigger d-none d-xl-inline-flex" data-bs-toggle="offcanvas" data-bs-target="#cartDrawerOffcanvas" title="Shopping Bag">
           <i class="bi bi-bag"></i>
           <span id="navbar-cart-count" class="nav-badge-count" style="display: {% if cart_item_count > 0 %}inline-flex{% else %}none{% endif %};">
             {{ cart_item_count }}

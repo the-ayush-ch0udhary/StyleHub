@@ -1518,19 +1518,42 @@ body:has(.ar-studio-wrapper) .ai-stylist-trigger {
   min-width: 0 !important;
 }
 
-/* Responsive compact navbar on standard laptops (992px - 1440px) */
-@media (min-width: 992px) and (max-width: 1440px) {
+/* Prevent any horizontal page overflow while preserving position: sticky */
+html, body {
+  overflow-x: clip !important;
+  max-width: 100%;
+}
+
+/* Responsive compact navbar on standard laptops (1200px - 1480px) */
+@media (min-width: 1200px) and (max-width: 1480px) {
+  .navbar-stylehub .navbar-brand {
+    font-size: 1.32rem !important;
+  }
+  .navbar-stylehub .navbar-brand-icon {
+    height: 30px !important;
+  }
   .navbar-stylehub .nav-link {
-    font-size: 0.86rem;
-    padding: 0.45rem 0.52rem !important;
+    font-size: 0.84rem;
+    padding: 0.42rem 0.44rem !important;
   }
   .navbar-stylehub .search-box-wrap {
-    max-width: 170px;
-    min-width: 110px;
+    max-width: 155px;
+    min-width: 100px;
+  }
+  .navbar-stylehub .search-input {
+    font-size: 0.82rem;
+    padding: 0.44rem 0.75rem 0.44rem 2.15rem;
+  }
+  .navbar-stylehub .search-icon {
+    left: 0.75rem;
+  }
+  .navbar-stylehub .nav-badge-icon {
+    width: 34px;
+    height: 34px;
   }
   .navbar-stylehub .nav-auth-btn {
-    padding: 0.42rem 0.85rem !important;
-    font-size: 0.84rem !important;
+    padding: 0.38rem 0.78rem !important;
+    font-size: 0.82rem !important;
   }
 }
 
