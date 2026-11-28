@@ -10,26 +10,26 @@ from PIL import Image
 ARCHETYPE_ANCHORS = {
     'tops': {
         'anchor': 'torso',
-        'width_ratio': 2.25,
-        'height_ratio': 1.38,
-        'shoulder_y_ratio': 0.14,
-        'top_offset': -0.14,
+        'width_ratio': 2.15,
+        'height_ratio': 1.32,
+        'shoulder_y_ratio': 0.05,
+        'top_offset': -0.05,
         'z_index': 20,
     },
     'outerwear': {
         'anchor': 'torso',
-        'width_ratio': 2.35,
-        'height_ratio': 1.42,
-        'shoulder_y_ratio': 0.16,
-        'top_offset': -0.16,
+        'width_ratio': 2.25,
+        'height_ratio': 1.38,
+        'shoulder_y_ratio': 0.09,
+        'top_offset': -0.09,
         'z_index': 30,
     },
     'dress': {
         'anchor': 'full_body',
         'width_ratio': 2.05,
         'height_ratio': 1.06,
-        'shoulder_y_ratio': 0.08,
-        'top_offset': -0.05,
+        'shoulder_y_ratio': 0.04,
+        'top_offset': -0.04,
         'z_index': 25,
     },
     'bottoms': {
@@ -60,58 +60,58 @@ ARCHETYPE_ANCHORS = {
 
 SLUG_ANCHOR_OVERRIDES = {
     'structured-wool-blend-overcoat': {
-        'width_ratio': 1.98,
-        'height_ratio': 1.75,
-        'shoulder_y_ratio': 0.11,
-        'top_offset': -0.11,
+        'width_ratio': 1.92,
+        'height_ratio': 1.72,
+        'shoulder_y_ratio': 0.07,
+        'top_offset': -0.07,
     },
     'oversized-heavyweight-french-terry-hoodie': {
-        'width_ratio': 2.48,
-        'height_ratio': 1.45,
-        'shoulder_y_ratio': 0.22,
-        'top_offset': -0.22,
+        'width_ratio': 2.38,
+        'height_ratio': 1.42,
+        'shoulder_y_ratio': 0.19,
+        'top_offset': -0.19,
     },
     'heavy-cotton-boxy-crewneck-t-shirt': {
-        'width_ratio': 2.25,
-        'height_ratio': 1.35,
-        'shoulder_y_ratio': 0.12,
-        'top_offset': -0.12,
+        'width_ratio': 2.15,
+        'height_ratio': 1.32,
+        'shoulder_y_ratio': 0.05,
+        'top_offset': -0.05,
     },
     'ribbed-fitted-top': {
-        'width_ratio': 1.85,
-        'height_ratio': 1.18,
-        'shoulder_y_ratio': 0.12,
-        'top_offset': -0.12,
+        'width_ratio': 1.82,
+        'height_ratio': 1.15,
+        'shoulder_y_ratio': 0.03,
+        'top_offset': -0.03,
     },
     'slim-fit-casual-tshirt': {
-        'width_ratio': 2.25,
-        'height_ratio': 1.32,
-        'shoulder_y_ratio': 0.12,
-        'top_offset': -0.12,
+        'width_ratio': 2.15,
+        'height_ratio': 1.30,
+        'shoulder_y_ratio': 0.04,
+        'top_offset': -0.04,
     },
     'classic-denim-jacket': {
-        'width_ratio': 2.45,
-        'height_ratio': 1.38,
-        'shoulder_y_ratio': 0.16,
-        'top_offset': -0.16,
+        'width_ratio': 2.32,
+        'height_ratio': 1.35,
+        'shoulder_y_ratio': 0.09,
+        'top_offset': -0.09,
     },
     'lightweight-bomber-jacket': {
-        'width_ratio': 2.45,
-        'height_ratio': 1.38,
-        'shoulder_y_ratio': 0.15,
-        'top_offset': -0.15,
+        'width_ratio': 2.32,
+        'height_ratio': 1.35,
+        'shoulder_y_ratio': 0.09,
+        'top_offset': -0.09,
     },
     'classic-oxford-cotton-shirt': {
-        'width_ratio': 2.45,
-        'height_ratio': 1.38,
-        'shoulder_y_ratio': 0.14,
-        'top_offset': -0.14,
+        'width_ratio': 2.35,
+        'height_ratio': 1.35,
+        'shoulder_y_ratio': 0.09,
+        'top_offset': -0.09,
     },
     'relaxed-camp-collar-linen-shirt': {
-        'width_ratio': 2.42,
-        'height_ratio': 1.36,
-        'shoulder_y_ratio': 0.14,
-        'top_offset': -0.14,
+        'width_ratio': 2.32,
+        'height_ratio': 1.34,
+        'shoulder_y_ratio': 0.09,
+        'top_offset': -0.09,
     },
     'silk-charmeuse-bias-cut-slip-dress': {
         'width_ratio': 1.65,
@@ -122,14 +122,14 @@ SLUG_ANCHOR_OVERRIDES = {
     'classic-floral-midi-dress': {
         'width_ratio': 2.20,
         'height_ratio': 1.02,
-        'shoulder_y_ratio': 0.06,
-        'top_offset': -0.05,
+        'shoulder_y_ratio': 0.04,
+        'top_offset': -0.04,
     },
     'elegant-wrap-dress': {
-        'width_ratio': 2.35,
+        'width_ratio': 2.28,
         'height_ratio': 1.04,
-        'shoulder_y_ratio': 0.06,
-        'top_offset': -0.05,
+        'shoulder_y_ratio': 0.04,
+        'top_offset': -0.04,
     },
 }
 
@@ -302,4 +302,119 @@ def get_ar_product_payload(product):
         'sizes': product.get_available_sizes(),
         'variants': variants,
         'default_variant_id': default_variant_id,
+    }
+
+
+def run_gemini_virtual_tryon(person_b64, person_mime, products, size_hint='M'):
+    """
+    Attempts photorealistic virtual try-on image generation via Gemini Image models.
+    If the API key lacks image-generation quota (HTTP 429 on free tier), falls back
+    gracefully to Gemini Vision Fit Analysis using gemini-2.5-flash.
+    """
+    import base64
+    import json
+    import urllib.error
+    import urllib.request
+
+    api_key = getattr(settings, 'GEMINI_API_KEY', '') or os.environ.get('GEMINI_API_KEY', '')
+    if not api_key:
+        return {
+            'success': False,
+            'error': 'GEMINI_API_KEY is not configured in .env.',
+        }
+
+    garment_parts = []
+    garment_names = []
+    for prod in products[:3]:
+        img_obj = prod.primary_image
+        if not img_obj or not img_obj.image:
+            continue
+        img_path = img_obj.image.path
+        if not os.path.exists(img_path):
+            continue
+        ext = os.path.splitext(img_path)[1].lower()
+        mime = 'image/png' if ext == '.png' else 'image/jpeg'
+        with open(img_path, 'rb') as f:
+            garment_parts.append({
+                'inlineData': {
+                    'mimeType': mime,
+                    'data': base64.b64encode(f.read()).decode('ascii'),
+                }
+            })
+        garment_names.append(f"{prod.brand} {prod.name} (Size {size_hint})")
+
+    if not garment_parts:
+        return {'success': False, 'error': 'Selected product has no image for Gemini Try-On.'}
+
+    garment_desc = ', '.join(garment_names)
+    prompt_text = (
+        f"Photorealistic virtual try-on: Dress the person in Image 1 naturally in the exact clothing item(s) shown in the subsequent image(s): {garment_desc}. "
+        "Keep the person's face, skin tone, hair, pose, body proportions, lighting, and background completely identical. "
+        "Replace only their clothing so the new garment wraps realistically around their shoulders, chest, torso, sleeves, and natural fabric folds."
+    )
+
+    parts = [{'text': prompt_text}, {'inlineData': {'mimeType': person_mime, 'data': person_b64}}] + garment_parts
+
+    last_quota_msg = None
+    for model in ('gemini-2.5-flash-image', 'gemini-3.1-flash-image', 'gemini-3-pro-image'):
+        url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}'
+        payload = {
+            'contents': [{'parts': parts}],
+            'generationConfig': {'responseModalities': ['IMAGE']},
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                data = json.loads(resp.read().decode('utf-8'))
+            cand_parts = data.get('candidates', [{}])[0].get('content', {}).get('parts', [])
+            img_part = next((p for p in cand_parts if 'inlineData' in p), None)
+            if img_part:
+                out_mime = img_part['inlineData'].get('mimeType', 'image/png')
+                out_b64 = img_part['inlineData']['data']
+                return {
+                    'success': True,
+                    'mode': 'image',
+                    'model': model,
+                    'image_data_url': f'data:{out_mime};base64,{out_b64}',
+                }
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode('utf-8', errors='ignore')
+            if exc.code == 429:
+                last_quota_msg = 'Gemini image generation quota is 0 on the current free-tier API key (enable billing in Google AI Studio to unlock photorealistic AI rendering).'
+                continue
+            return {'success': False, 'error': f'Gemini API error ({exc.code}): {err_body[:240]}'}
+        except Exception as exc:
+            return {'success': False, 'error': str(exc)}
+
+    # Quota exceeded on image-gen models: run Gemini Vision Fit Critique (free tier works!)
+    fit_advice = None
+    try:
+        vision_url = f'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}'
+        vision_prompt = (
+            f"You are Aamo, StyleHub's luxury fashion fit advisor. Look at the person in Image 1 and the garment(s) ({garment_desc}). "
+            "In 2 concise sentences, tell the customer how this garment silhouette and color would fit and look on their build, and whether to adjust size or layer it."
+        )
+        v_payload = {
+            'contents': [{'parts': [{'text': vision_prompt}, {'inlineData': {'mimeType': person_mime, 'data': person_b64}}] + garment_parts}]
+        }
+        v_req = urllib.request.Request(
+            vision_url,
+            data=json.dumps(v_payload).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+        )
+        with urllib.request.urlopen(v_req, timeout=20) as v_resp:
+            v_data = json.loads(v_resp.read().decode('utf-8'))
+            fit_advice = v_data['candidates'][0]['content']['parts'][0]['text'].strip()
+    except Exception:
+        fit_advice = None
+
+    return {
+        'success': False,
+        'quota_exceeded': True,
+        'fit_advice': fit_advice,
+        'error': last_quota_msg or 'Gemini image generation is unavailable on this key.',
     }

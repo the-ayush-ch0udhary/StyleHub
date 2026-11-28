@@ -789,3 +789,39 @@ def api_ar_garment_cutout(request, product_id):
     response = HttpResponse(png_bytes, content_type='image/png')
     response['Cache-Control'] = 'public, max-age=86400'
     return response
+
+
+@csrf_exempt
+def api_ar_gemini_tryon(request):
+    """
+    Uses Google Gemini multimodal image generation (with Vision Fit Critique fallback)
+    to render the customer wearing the selected StyleHub garment(s).
+    """
+    import json
+    from .ar_tryon import run_gemini_virtual_tryon
+
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'POST required.'}, status=405)
+
+    try:
+        data = json.loads(request.body or '{}')
+    except Exception:
+        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+
+    image_data_url = data.get('image', '')
+    product_ids = data.get('product_ids') or []
+    size_hint = str(data.get('size', 'M'))[:16]
+
+    if not image_data_url or ',' not in image_data_url:
+        return JsonResponse({'success': False, 'error': 'Person image frame is required.'}, status=400)
+
+    header, b64_data = image_data_url.split(',', 1)
+    mime = 'image/png' if 'png' in header.lower() else 'image/jpeg'
+
+    products = list(Product.objects.filter(id__in=product_ids, is_active=True).prefetch_related('images'))
+    if not products:
+        return JsonResponse({'success': False, 'error': 'No active product selected.'}, status=400)
+
+    result = run_gemini_virtual_tryon(b64_data, mime, products, size_hint=size_hint)
+    status = 200 if result.get('success') else (429 if result.get('quota_exceeded') else 502)
+    return JsonResponse(result, status=status)

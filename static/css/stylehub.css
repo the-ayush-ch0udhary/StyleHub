@@ -1534,6 +1534,20 @@ body:has(.ar-studio-wrapper) .ai-stylist-trigger {
   }
 }
 
+/* Ensure AR mode toggle buttons keep crisp contrast in both light & dark themes */
+#ar-mode-camera-btn.active,
+#ar-mode-model-btn.active {
+  background-color: var(--gold-accent) !important;
+  border-color: var(--gold-accent) !important;
+  color: #111827 !important;
+}
+
+#ar-mode-camera-btn:not(.active) {
+  background-color: transparent !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-primary) !important;
+}
+
 #ar-output-canvas:active {
   cursor: grabbing;
 }

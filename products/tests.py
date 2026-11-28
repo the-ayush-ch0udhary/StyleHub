@@ -110,3 +110,10 @@ class ProductTests(TestCase):
                 os.remove(prod_img.image.path)
             if os.path.exists(cache_path):
                 os.remove(cache_path)
+
+    def test_ar_gemini_tryon_validation(self):
+        import json
+        url = reverse('products:api_ar_gemini_tryon')
+        resp = self.client.post(url, data=json.dumps({}), content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(resp.json()['success'])

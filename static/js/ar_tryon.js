@@ -141,6 +141,10 @@ class StyleHubARStudio {
 
     this.snapshotsSection = document.getElementById('ar-snapshots-section');
     this.snapshotsStrip = document.getElementById('ar-snapshots-strip');
+    this.geminiBtn = document.getElementById('ar-gemini-tryon-btn');
+    this.geminiBox = document.getElementById('ar-gemini-result-box');
+    this.geminiTitle = document.getElementById('ar-gemini-result-title');
+    this.geminiText = document.getElementById('ar-gemini-result-text');
   }
 
   bindEvents() {
@@ -284,6 +288,12 @@ class StyleHubARStudio {
 
     // Capture Snapshot
     this.captureBtn?.addEventListener('click', () => this.captureSnapshot());
+
+    // Gemini AI Render / Fit Critique
+    this.geminiBtn?.addEventListener('click', () => this.runGeminiAITryOn());
+    document.getElementById('ar-gemini-close-btn')?.addEventListener('click', () => {
+      this.geminiBox?.classList.add('d-none');
+    });
 
     // Add to Bag actions
     this.addToBagBtn?.addEventListener('click', () => this.addFocusedToBag());
@@ -1026,18 +1036,45 @@ class StyleHubARStudio {
       // Preserve natural garment aspect ratio so collar/shoulder seams stay true.
       const naturalH = drawW * imgAspect;
       drawH = hipsVisible ? (torsoH * cfg.height_ratio * totalScale * 0.35 + naturalH * 0.65) : naturalH;
-      // Lift slightly above shoulder joint to collarbone/trapezius line
-      const collarLift = shoulderW * 0.12;
+      // Lift slightly above shoulder joint to collarbone surface
+      const collarLift = shoulderW * 0.05;
       topY = (shoulderMid.y - collarLift) - drawH * shoulderRatio;
     }
+
+    const waistScale = (cfg.anchor === 'torso' && hipsVisible)
+      ? Math.max(0.84, Math.min(1.08, (hipW / Math.max(1, shoulderW)) * 1.12))
+      : 1.0;
 
     return {
       cx: cx + adj.offsetX,
       topY: topY + adj.offsetY,
       width: drawW,
       height: drawH,
+      waistScale,
       angle: angle + (adj.rotation * Math.PI) / 180,
     };
+  }
+
+  drawTaperedSource(ctx, source, srcW, srcH, dstW, dstH, waistScale) {
+    if (Math.abs(waistScale - 1.0) < 0.02) {
+      ctx.drawImage(source, 0, 0, srcW, srcH, -dstW / 2, 0, dstW, dstH);
+      return;
+    }
+    const strips = 12;
+    const sStep = srcH / strips;
+    const dStep = dstH / strips;
+    for (let i = 0; i < strips; i++) {
+      const progress = (i + 0.5) / strips;
+      // Smoothly taper below chest (progress > 0.25) toward waistScale
+      const t = Math.max(0, (progress - 0.25) / 0.75);
+      const wScale = 1.0 + (waistScale - 1.0) * t;
+      const stripW = dstW * wScale;
+      ctx.drawImage(
+        source,
+        0, i * sStep, srcW, sStep + 0.8,
+        -stripW / 2, i * dStep, stripW, dStep + 0.8
+      );
+    }
   }
 
   drawGarmentLayer(ctx, layer, pts, drawBox) {
@@ -1048,6 +1085,7 @@ class StyleHubARStudio {
     const imgAspect = img.naturalHeight / Math.max(1, img.naturalWidth);
     const t = this.computeGarmentTransform(layer, pts, drawBox, imgAspect);
     const drawH = t.height || (t.width * imgAspect);
+    const waistScale = t.waistScale ?? 1.0;
 
     ctx.save();
     ctx.globalAlpha = layer.adjust.opacity;
@@ -1073,14 +1111,101 @@ class StyleHubARStudio {
         tctx.globalAlpha = 0.28;
         tctx.fillRect(0, 0, tw, th);
         tctx.globalCompositeOperation = 'source-over';
-        ctx.drawImage(this.tintCanvas, -t.width / 2, 0, t.width, drawH);
+        this.drawTaperedSource(ctx, this.tintCanvas, tw, th, t.width, drawH, waistScale);
         ctx.restore();
         return;
       }
     }
 
-    ctx.drawImage(img, -t.width / 2, 0, t.width, drawH);
+    this.drawTaperedSource(ctx, img, img.naturalWidth, img.naturalHeight, t.width, drawH, waistScale);
     ctx.restore();
+  }
+
+  async runGeminiAITryOn() {
+    if (!this.activeLayers.size) {
+      showToast('Select at least one garment first.', 'info');
+      return;
+    }
+
+    // Grab raw person frame (before 2D garment overlay)
+    const rawCanvas = document.createElement('canvas');
+    rawCanvas.width = this.canvas.width;
+    rawCanvas.height = this.canvas.height;
+    const rctx = rawCanvas.getContext('2d');
+    if (this.sourceMode === 'camera' && this.videoEl.readyState >= 2) {
+      if (this.mirrorCamera) {
+        rctx.translate(rawCanvas.width, 0);
+        rctx.scale(-1, 1);
+      }
+      rctx.drawImage(this.videoEl, 0, 0, rawCanvas.width, rawCanvas.height);
+    } else if (this.bgSnapshotCanvas.width > 0) {
+      rctx.drawImage(this.bgSnapshotCanvas, 0, 0);
+    } else if (this.currentImage) {
+      rctx.drawImage(this.currentImage, 0, 0, rawCanvas.width, rawCanvas.height);
+    } else {
+      rctx.drawImage(this.canvas, 0, 0);
+    }
+
+    const personDataUrl = rawCanvas.toDataURL('image/jpeg', 0.88);
+    const focused = this.getFocusedLayer();
+    const pids = Array.from(this.activeLayers.values()).map(l => l.product.id);
+
+    if (this.geminiBtn) {
+      this.geminiBtn.disabled = true;
+      this.geminiBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Analyzing...';
+    }
+
+    try {
+      const res = await fetch('/api/ar/gemini-tryon/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrftoken,
+        },
+        body: JSON.stringify({
+          image: personDataUrl,
+          product_ids: pids,
+          size: focused?.selectedSize || 'M',
+        }),
+      });
+      const data = await res.json();
+
+      if (data.success && data.image_data_url) {
+        this.stopCamera();
+        this.loadPhotoSource(data.image_data_url, 'photo');
+        // Add to captured looks strip too
+        this.snapshotsSection?.classList.remove('d-none');
+        const a = document.createElement('a');
+        a.href = data.image_data_url;
+        a.download = `stylehub-gemini-tryon-${Date.now()}.png`;
+        a.className = 'd-inline-block rounded-3 overflow-hidden border border-info shadow-sm flex-shrink-0';
+        a.innerHTML = `<img src="${data.image_data_url}" alt="Gemini Try-On" style="width: 78px; height: 96px; object-fit: cover;">`;
+        this.snapshotsStrip?.prepend(a);
+
+        if (this.geminiBox) {
+          this.geminiBox.classList.remove('d-none');
+          this.geminiTitle.textContent = `Gemini Photorealistic Try-On (${data.model})`;
+          this.geminiText.textContent = 'Photorealistic AI try-on generated and saved to Captured Looks below.';
+        }
+        showToast('Gemini AI Try-On rendered!', 'success');
+      } else {
+        if (this.geminiBox) {
+          this.geminiBox.classList.remove('d-none');
+          this.geminiTitle.textContent = data.fit_advice ? 'Gemini Vision Fit Critique (Free-Tier Mode)' : 'Gemini AI Try-On Notice';
+          const advicePart = data.fit_advice ? `${data.fit_advice} ` : '';
+          this.geminiText.textContent = `${advicePart}[${data.error || 'Image generation unavailable'}]`;
+        }
+        showToast(data.fit_advice ? 'Gemini Fit Critique ready below!' : (data.error || 'Gemini Try-On unavailable.'), data.fit_advice ? 'info' : 'error');
+      }
+    } catch (err) {
+      console.error('Gemini Try-On error:', err);
+      showToast('Could not reach Gemini AI Try-On service.', 'error');
+    } finally {
+      if (this.geminiBtn) {
+        this.geminiBtn.disabled = false;
+        this.geminiBtn.innerHTML = '<i class="bi bi-stars me-1"></i> AI Fit &amp; Render';
+      }
+    }
   }
 
   captureSnapshot() {

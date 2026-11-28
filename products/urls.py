@@ -16,5 +16,6 @@ urlpatterns = [
     path('api/pincode-check/', views.api_pincode_check, name='api_pincode_check'),
     path('api/ai-stylist/', views.api_ai_stylist, name='api_ai_stylist'),
     path('api/ar/garment-cutout/<int:product_id>/', views.api_ar_garment_cutout, name='api_ar_garment_cutout'),
+    path('api/ar/gemini-tryon/', views.api_ar_gemini_tryon, name='api_ar_gemini_tryon'),
     path('newsletter/subscribe/', views.newsletter_subscribe_view, name='newsletter_subscribe'),
 ]
