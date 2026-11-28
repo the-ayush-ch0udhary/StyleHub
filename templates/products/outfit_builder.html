@@ -140,6 +140,10 @@
               <i class="bi bi-bag-plus-fill fs-5"></i>
               <span>Select Pieces to Add Outfit</span>
             </button>
+            <a href="{% url 'products:virtual_tryon' %}" id="studio-tryon-ar-btn" class="btn ar-tryon-cta-btn w-100 py-2 mt-2 fw-bold d-none align-items-center justify-content-center gap-2">
+              <i class="bi bi-camera-reels-fill text-warning"></i>
+              <span>Try This Outfit in AR</span>
+            </a>
           </div>
         </div>
       </div>
@@ -321,6 +325,7 @@ function updateStudioUI() {
   const subtotalEl = document.getElementById('studio-subtotal');
   const totalEl = document.getElementById('studio-total');
   const ctaBtn = document.getElementById('studio-add-to-bag-btn');
+  const tryOnBtn = document.getElementById('studio-tryon-ar-btn');
 
   let discount = 0;
   if (count >= 2) {
@@ -350,6 +355,17 @@ function updateStudioUI() {
       ctaBtn.disabled = true;
       ctaBtn.innerHTML = `<i class="bi bi-bag-plus-fill fs-5"></i><span>Select Pieces to Add Outfit</span>`;
       ctaBtn.dataset.pids = '';
+    }
+  }
+
+  if (tryOnBtn) {
+    if (count > 0) {
+      tryOnBtn.classList.remove('d-none');
+      tryOnBtn.classList.add('d-flex');
+      tryOnBtn.href = `{% url 'products:virtual_tryon' %}?products=${pids.join(',')}`;
+    } else {
+      tryOnBtn.classList.add('d-none');
+      tryOnBtn.classList.remove('d-flex');
     }
   }
 }

@@ -58,7 +58,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Check Variant Availability
+  const tryOnArBtn = document.getElementById('try-on-ar-btn');
+  function updateTryOnLink() {
+    if (!tryOnArBtn) return;
+    const params = new URLSearchParams({ product: productId });
+    if (selectedColor) params.set('color', selectedColor);
+    if (selectedSize) params.set('size', selectedSize);
+    tryOnArBtn.href = `/virtual-try-on/?${params.toString()}`;
+  }
+
   async function checkVariant() {
+    updateTryOnLink();
     if (!selectedColor || !selectedSize) {
       if (addToBagBtn) addToBagBtn.disabled = true;
       if (buyNowBtn) buyNowBtn.disabled = true;

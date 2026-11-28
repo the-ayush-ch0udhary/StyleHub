@@ -1490,3 +1490,82 @@ body:has(#cartDrawerOffcanvas.showing) .ai-stylist-trigger {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* ==========================================================================
+   VIRTUAL TRY-ON (AR) STUDIO
+   ========================================================================== */
+.ar-stage-container {
+  min-height: 430px;
+  max-height: 68vh;
+  background: radial-gradient(circle at center, #1f242d 0%, #0b0d11 100%);
+  touch-action: none;
+  user-select: none;
+}
+
+#ar-output-canvas {
+  max-height: 68vh;
+  object-fit: contain;
+  cursor: grab;
+}
+
+/* Hide floating AI pill inside AR Studio so it never overlaps calibration sliders */
+body:has(.ar-studio-wrapper) .ai-stylist-trigger {
+  display: none !important;
+}
+
+/* Bootstrap 5 flex truncation helper */
+.min-w-0 {
+  min-width: 0 !important;
+}
+
+/* Responsive compact navbar on standard laptops (992px - 1440px) */
+@media (min-width: 992px) and (max-width: 1440px) {
+  .navbar-stylehub .nav-link {
+    font-size: 0.86rem;
+    padding: 0.45rem 0.52rem !important;
+  }
+  .navbar-stylehub .search-box-wrap {
+    max-width: 170px;
+    min-width: 110px;
+  }
+  .navbar-stylehub .nav-auth-btn {
+    padding: 0.42rem 0.85rem !important;
+    font-size: 0.84rem !important;
+  }
+}
+
+#ar-output-canvas:active {
+  cursor: grabbing;
+}
+
+.ar-wardrobe-item {
+  transition: transform var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.ar-wardrobe-item:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold-accent) !important;
+}
+
+.btn-xs {
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+
+.pointer-events-none {
+  pointer-events: none;
+}
+
+.ar-tryon-cta-btn {
+  border: 1.5px solid var(--gold-accent);
+  color: var(--text-primary);
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.12) 0%, rgba(17, 24, 39, 0.04) 100%);
+  transition: all var(--transition-fast);
+}
+
+.ar-tryon-cta-btn:hover {
+  background: var(--gold-accent);
+  color: #ffffff !important;
+  border-color: var(--gold-accent);
+  transform: translateY(-1px);
+}

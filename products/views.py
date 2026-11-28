@@ -682,3 +682,110 @@ def api_ai_stylist(request):
             "🌿 Linen & breathable summer tops"
         ]
     })
+
+
+def virtual_tryon_view(request):
+    """
+    Virtual Try-On (AR) Studio page.
+    Supports live webcam pose-tracked AR, customer photo upload, and studio model presets.
+    Accepts optional ?product=<id_or_slug> or ?products=<id1,id2,...> query params.
+    """
+    import json
+    from .ar_tryon import get_ar_product_payload
+
+    active_products = (
+        Product.objects.filter(is_active=True)
+        .select_related('category')
+        .prefetch_related('images', 'variants')
+        .order_by('-is_featured', '-is_bestseller', 'id')
+    )
+
+    ar_catalog = [get_ar_product_payload(p) for p in active_products]
+    by_id = {str(item['id']): item['id'] for item in ar_catalog}
+    by_slug = {item['slug']: item['id'] for item in ar_catalog}
+
+    initial_ids = []
+    single_param = request.GET.get('product', '').strip()
+    multi_param = request.GET.get('products', '').strip()
+
+    if single_param:
+        if single_param in by_id:
+            initial_ids.append(by_id[single_param])
+        elif single_param in by_slug:
+            initial_ids.append(by_slug[single_param])
+
+    if multi_param:
+        for token in multi_param.split(','):
+            tok = token.strip()
+            if tok in by_id and by_id[tok] not in initial_ids:
+                initial_ids.append(by_id[tok])
+            elif tok in by_slug and by_slug[tok] not in initial_ids:
+                initial_ids.append(by_slug[tok])
+
+    # Default to a signature flat-lay garment if none specified
+    if not initial_ids and ar_catalog:
+        preferred = next(
+            (item['id'] for item in ar_catalog if item['archetype'] in ('outerwear', 'tops')),
+            ar_catalog[0]['id']
+        )
+        initial_ids.append(preferred)
+
+    studio_models = [
+        {
+            'id': 'female_full',
+            'label': 'Full Body (W)',
+            'image': '/static/img/ar_models/model_female_full.jpg',
+        },
+        {
+            'id': 'female_portrait',
+            'label': 'Upper Body (W)',
+            'image': '/static/img/ar_models/model_female_portrait.jpg',
+        },
+        {
+            'id': 'male_portrait',
+            'label': 'Upper Body (M)',
+            'image': '/static/img/ar_models/model_male_portrait.jpg',
+        },
+    ]
+
+    context = {
+        'ar_catalog': ar_catalog,
+        'ar_catalog_json': json.dumps(ar_catalog),
+        'initial_product_ids_json': json.dumps(initial_ids),
+        'initial_color': request.GET.get('color', '').strip(),
+        'initial_size': request.GET.get('size', '').strip(),
+        'studio_models_json': json.dumps(studio_models),
+        'studio_models': studio_models,
+    }
+    return render(request, 'products/virtual_tryon.html', context)
+
+
+def api_ar_garment_cutout(request, product_id):
+    """
+    Returns a transparent PNG cutout of the requested product's primary image
+    for crisp AR clothing overlays.
+    """
+    import os
+    from django.conf import settings
+    from django.http import HttpResponse
+    from .ar_tryon import get_cutout_file_path, generate_pillow_cutout_bytes
+
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+
+    cutout_path = get_cutout_file_path(product)
+    if cutout_path and os.path.exists(cutout_path):
+        with open(cutout_path, 'rb') as f:
+            png_bytes = f.read()
+    else:
+        primary_img = product.primary_image
+        if not primary_img or not primary_img.image:
+            return JsonResponse({'success': False, 'error': 'Product has no image'}, status=404)
+        try:
+            cache_path = os.path.join(settings.MEDIA_ROOT, 'ar_cutouts', f'{product.slug}.png')
+            png_bytes = generate_pillow_cutout_bytes(primary_img.image.path, cache_path=cache_path)
+        except Exception as exc:
+            return JsonResponse({'success': False, 'error': str(exc)}, status=500)
+
+    response = HttpResponse(png_bytes, content_type='image/png')
+    response['Cache-Control'] = 'public, max-age=86400'
+    return response

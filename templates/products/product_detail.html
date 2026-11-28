@@ -139,6 +139,15 @@
             <i class="bi bi-bag-plus me-2"></i> Add to Bag
           </button>
         </div>
+
+        <!-- Virtual Try-On (AR) CTA -->
+        <div class="mb-4">
+          <a href="{% url 'products:virtual_tryon' %}?product={{ product.id }}" id="try-on-ar-btn" class="btn ar-tryon-cta-btn w-100 py-2.5 fw-bold rounded-3 d-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-camera-reels-fill text-warning"></i>
+            <span>Visualize on Yourself — Virtual Try-On (AR)</span>
+            <span class="badge bg-dark text-warning font-monospace" style="font-size: 0.65rem;">LIVE AR</span>
+          </a>
+        </div>
       </form>
 
       <!-- Ask Atelier AI Stylist CTA -->

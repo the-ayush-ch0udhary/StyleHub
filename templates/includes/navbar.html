@@ -41,7 +41,14 @@
         <li class="nav-item">
           <a class="nav-link text-nowrap d-inline-flex align-items-center gap-1 {% if request.resolver_match.url_name == 'outfit_builder' %}active fw-bold text-sh-accent{% endif %}" href="{% url 'products:outfit_builder' %}">
             <span>Outfit Studio</span>
-            <span class="badge bg-warning text-dark rounded-pill py-0 px-1 ms-1 font-monospace" style="font-size: 0.62rem; line-height: 1.4;">Mix & Match</span>
+            <span class="badge bg-warning text-dark rounded-pill py-0 px-1 ms-1 font-monospace d-none d-xxl-inline-block" style="font-size: 0.62rem; line-height: 1.4;">Mix & Match</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-nowrap d-inline-flex align-items-center gap-1 {% if request.resolver_match.url_name == 'virtual_tryon' %}active fw-bold text-sh-accent{% endif %}" href="{% url 'products:virtual_tryon' %}">
+            <i class="bi bi-camera-reels text-warning"></i>
+            <span>Virtual Try-On</span>
+            <span class="badge bg-dark text-warning border border-warning-subtle rounded-pill py-0 px-1 ms-1 font-monospace" style="font-size: 0.6rem; line-height: 1.4;">AR</span>
           </a>
         </li>
         

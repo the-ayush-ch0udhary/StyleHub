@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Virtual Try-On (AR) Studio - StyleHub Luxury{% endblock %}
+{% block meta_description %}Visualize StyleHub luxury clothing on yourself in real time using AI body-pose Augmented Reality, live webcam mirror, or photo try-on.{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 px-xl-5 py-3 ar-studio-wrapper">
+  <!-- Compact Studio Header -->
+  <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-3 pb-2 border-bottom">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h1 class="h4 fw-bold mb-0 me-1">Virtual Try-On Studio</h1>
+      <span class="badge bg-dark text-warning border border-warning-subtle font-monospace text-uppercase px-2 py-1">
+        <i class="bi bi-camera-reels me-1"></i> AR
+      </span>
+      <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace px-2 py-1" id="ar-engine-status-pill">
+        <i class="bi bi-cpu me-1"></i> Initializing Pose AI...
+      </span>
+      <span class="text-muted small d-none d-xl-inline ms-1">&bull; Step back 1.5–2m so shoulders &amp; torso are centered</span>
+    </div>
+
+    <!-- Mode Switcher & Quick Controls -->
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="btn-group shadow-sm" role="group" aria-label="Try-On Source Mode">
+        <button type="button" class="btn btn-sh-primary btn-sm px-3 py-1.5 fw-semibold" id="ar-mode-camera-btn">
+          <i class="bi bi-webcam-fill me-1"></i> Live AR Camera
+        </button>
+        <label class="btn btn-outline-secondary btn-sm px-3 py-1.5 fw-semibold mb-0" for="ar-photo-upload-input" style="cursor: pointer;">
+          <i class="bi bi-upload me-1"></i> Upload Photo
+        </label>
+        <input type="file" id="ar-photo-upload-input" accept="image/*" class="d-none">
+        <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-1.5 fw-semibold active" id="ar-mode-model-btn">
+          <i class="bi bi-person-bounding-box me-1"></i> Studio Models
+        </button>
+      </div>
+
+      <button type="button" class="btn btn-warning text-dark btn-sm px-3 py-1.5 fw-bold rounded-pill shadow-sm" id="ar-capture-btn">
+        <i class="bi bi-camera-fill me-1"></i> Capture Look
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Garment Wardrobe Selector -->
+    <div class="col-xl-3 col-lg-4 order-2 order-lg-1">
+      <div class="card border rounded-4 shadow-sm bg-body overflow-hidden h-100">
+        <div class="card-header bg-body-tertiary border-bottom py-3 px-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold small text-uppercase font-monospace text-muted">
+              <i class="bi bi-handbag me-1 text-sh-accent"></i> Try-On Wardrobe
+            </span>
+            <span class="badge bg-dark rounded-pill" id="ar-active-layers-badge">0 Active</span>
+          </div>
+
+          <!-- Search & Category Filter Pills -->
+          <div class="input-group input-group-sm mb-2">
+            <span class="input-group-text bg-body border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="search" id="ar-wardrobe-search" class="form-control border-start-0" placeholder="Filter clothes...">
+          </div>
+
+          <div class="d-flex flex-wrap gap-1 ar-cat-tabs">
+            <button type="button" class="btn btn-xs btn-dark rounded-pill px-2 py-1 text-nowrap ar-cat-filter active" data-arch="all">All</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 text-nowrap ar-cat-filter" data-arch="tops">Tops</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 text-nowrap ar-cat-filter" data-arch="outerwear">Outerwear</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 text-nowrap ar-cat-filter" data-arch="dress">Dresses</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 text-nowrap ar-cat-filter" data-arch="bottoms">Bottoms</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 text-nowrap ar-cat-filter" data-arch="footwear">Footwear</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 text-nowrap ar-cat-filter" data-arch="accessories">Belts</button>
+          </div>
+        </div>
+
+        <!-- Product List -->
+        <div class="card-body p-2 overflow-y-auto" id="ar-wardrobe-list" style="max-height: 540px;">
+          <!-- Populated dynamically by ar_tryon.js -->
+        </div>
+
+        <!-- Active Outfit Layers Strip -->
+        <div class="card-footer bg-body-tertiary border-top p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-bold text-muted text-uppercase font-monospace" style="font-size: 0.7rem;">Active AR Layers</span>
+            <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none small" id="ar-clear-layers-btn">Clear All</button>
+          </div>
+          <div id="ar-active-layers-list" class="d-flex flex-wrap gap-1">
+            <span class="small text-muted">No garment selected</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Column: Interactive AR Mirror Viewport -->
+    <div class="col-xl-6 col-lg-8 order-1 order-lg-2">
+      <div class="card border rounded-4 shadow-sm bg-body overflow-hidden">
+        <!-- Viewport Toolbar -->
+        <div class="card-header bg-body-tertiary border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <!-- Studio Model Preset Pills (shown in model mode) -->
+          <div class="d-flex align-items-center gap-1 flex-wrap" id="ar-studio-presets-bar">
+            <span class="small text-muted me-1 d-none d-sm-inline"><i class="bi bi-stars text-warning"></i> Preset:</span>
+            {% for m in studio_models %}
+              <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 ar-model-preset-btn" data-model-id="{{ m.id }}" data-model-src="{{ m.image }}">
+                {{ m.label }}
+              </button>
+            {% endfor %}
+          </div>
+
+          <!-- Camera / Overlay Toggles -->
+          <div class="d-flex align-items-center gap-2 ms-auto">
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 d-none" id="ar-stop-camera-btn" title="Stop Camera">
+              <i class="bi bi-stop-circle text-danger me-1"></i> Stop Cam
+            </button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 active" id="ar-mirror-toggle-btn" title="Mirror Horizontally">
+              <i class="bi bi-symmetry-vertical me-1"></i> Mirror
+            </button>
+            <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1" id="ar-skeleton-toggle-btn" title="Toggle Body Tracking Mesh">
+              <i class="bi bi-diagram-3 me-1"></i> AR Mesh
+            </button>
+          </div>
+        </div>
+
+        <!-- AR Canvas Stage -->
+        <div class="ar-stage-container position-relative d-flex align-items-center justify-content-center bg-dark" id="ar-stage-container">
+          <video id="ar-webcam-video" playsinline autoplay muted class="d-none"></video>
+          <canvas id="ar-output-canvas" class="w-100 h-100 d-block"></canvas>
+
+          <!-- Live HUD Status Overlay -->
+          <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1 pointer-events-none" style="z-index: 5;">
+            <span class="badge bg-dark bg-opacity-75 text-white border border-secondary border-opacity-50 px-2 py-1 font-monospace small" id="ar-tracking-badge">
+              <i class="bi bi-bullseye text-warning me-1"></i> Detecting Pose...
+            </span>
+          </div>
+
+          <!-- Drag Hint Pill -->
+          <div class="position-absolute bottom-0 start-50 translate-middle-x mb-3 pointer-events-none" style="z-index: 5;">
+            <span class="badge bg-dark bg-opacity-75 text-white-50 rounded-pill px-3 py-1 small" id="ar-canvas-hint">
+              <i class="bi bi-arrows-move me-1"></i> Drag garment to fine-tune &bull; Scroll to resize
+            </span>
+          </div>
+
+          <!-- Camera Permission / Loading Overlay -->
+          <div id="ar-stage-overlay" class="position-absolute inset-0 w-100 h-100 d-none align-items-center justify-content-center bg-dark bg-opacity-75 text-white text-center p-4" style="z-index: 10;">
+            <div>
+              <div class="spinner-border text-warning mb-3" role="status" id="ar-overlay-spinner"></div>
+              <h6 class="fw-bold mb-1" id="ar-overlay-title">Starting AR Camera...</h6>
+              <p class="small text-white-50 mb-3" id="ar-overlay-msg">Allow camera access to visualize clothing on yourself in real time.</p>
+              <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" id="ar-overlay-fallback-btn">Use Studio Model Instead</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Captured Snapshots Strip -->
+        <div class="card-footer bg-body-tertiary border-top p-3 d-none" id="ar-snapshots-section">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-bold text-uppercase font-monospace text-muted">
+              <i class="bi bi-images me-1 text-warning"></i> Captured AR Looks
+            </span>
+            <span class="small text-muted">Click any look to download</span>
+          </div>
+          <div id="ar-snapshots-strip" class="d-flex gap-2 overflow-x-auto pb-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Fit Calibration & Shop Selected Garment -->
+    <div class="col-xl-3 col-lg-12 order-3 pb-5">
+      <div class="d-flex flex-column gap-3">
+        <!-- Focused Garment Details & Add to Bag -->
+        <div class="card border rounded-4 shadow-sm bg-body" id="ar-inspector-card">
+          <div class="card-header bg-body-tertiary border-bottom py-3 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold small text-uppercase font-monospace text-muted">
+              <i class="bi bi-sliders me-1 text-sh-accent"></i> Fit &amp; Variant
+            </span>
+            <span class="badge bg-warning text-dark font-monospace" id="ar-focus-archetype">Top</span>
+          </div>
+
+          <div class="card-body p-3">
+            <div id="ar-no-focus-msg" class="text-center py-4 text-muted small d-none">
+              Select any clothing item from the wardrobe to try it on and customize fit.
+            </div>
+
+            <div id="ar-focus-details">
+              <div class="d-flex gap-2 align-items-center mb-3 overflow-hidden">
+                <img id="ar-focus-thumb" src="" alt="" class="rounded-3 border bg-body-secondary object-fit-contain p-1 flex-shrink-0" style="width: 54px; height: 66px;">
+                <div class="flex-grow-1 min-w-0 overflow-hidden">
+                  <div class="small text-uppercase font-monospace text-muted text-truncate" id="ar-focus-brand">StyleHub</div>
+                  <h6 class="fw-bold mb-1 text-truncate" id="ar-focus-title">Garment</h6>
+                  <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                    <span class="fw-bold text-sh-accent fs-5" id="ar-focus-price">₹0</span>
+                    <a href="#" id="ar-focus-detail-link" class="small text-decoration-none text-nowrap">View Item <i class="bi bi-arrow-up-right"></i></a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Size Selector (scales AR garment!) -->
+              <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="small fw-bold mb-0">Size Fit Preview</label>
+                  <span class="small text-muted font-monospace" id="ar-size-fit-label">Standard Fit</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1" id="ar-size-pills"></div>
+              </div>
+
+              <!-- Color Swatches -->
+              <div class="mb-3">
+                <label class="small fw-bold mb-1 d-block">Color: <span id="ar-selected-color-name" class="fw-normal text-primary"></span></label>
+                <div class="d-flex flex-wrap gap-2 align-items-center" id="ar-color-swatches"></div>
+                <div class="form-check form-switch mt-2">
+                  <input class="form-check-input" type="checkbox" id="ar-color-tint-toggle">
+                  <label class="form-check-label small text-muted" for="ar-color-tint-toggle">Preview color tint in AR</label>
+                </div>
+              </div>
+
+              <!-- Add to Bag CTA -->
+              <div class="d-grid gap-2 mb-3">
+                <button type="button" class="btn btn-sh-primary py-2 fw-bold" id="ar-add-to-bag-btn">
+                  <i class="bi bi-bag-plus me-1"></i> Add Selected to Bag
+                </button>
+                <button type="button" class="btn btn-outline-dark btn-sm py-2 fw-semibold d-none" id="ar-add-outfit-btn">
+                  <i class="bi bi-layers me-1"></i> Add Full AR Outfit to Bag
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fine-Tune Calibration Sliders -->
+        <div class="card border rounded-4 shadow-sm bg-body" id="ar-calibration-card">
+          <div class="card-header bg-body-tertiary border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="fw-bold small text-uppercase font-monospace text-muted">
+              <i class="bi bi-aspect-ratio me-1"></i> AR Fit Calibration
+            </span>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" id="ar-reset-calibration-btn">Reset</button>
+          </div>
+          <div class="card-body p-3 d-flex flex-column gap-2">
+            <div>
+              <div class="d-flex justify-content-between small">
+                <span>Scale</span>
+                <span class="font-monospace text-muted" id="ar-val-scale">100%</span>
+              </div>
+              <input type="range" class="form-range" id="ar-ctrl-scale" min="0.55" max="1.65" step="0.02" value="1.00">
+            </div>
+
+            <div>
+              <div class="d-flex justify-content-between small">
+                <span>Vertical Position</span>
+                <span class="font-monospace text-muted" id="ar-val-y">0 px</span>
+              </div>
+              <input type="range" class="form-range" id="ar-ctrl-y" min="-180" max="180" step="2" value="0">
+            </div>
+
+            <div>
+              <div class="d-flex justify-content-between small">
+                <span>Horizontal Position</span>
+                <span class="font-monospace text-muted" id="ar-val-x">0 px</span>
+              </div>
+              <input type="range" class="form-range" id="ar-ctrl-x" min="-180" max="180" step="2" value="0">
+            </div>
+
+            <div>
+              <div class="d-flex justify-content-between small">
+                <span>Tilt / Rotation</span>
+                <span class="font-monospace text-muted" id="ar-val-rot">0°</span>
+              </div>
+              <input type="range" class="form-range" id="ar-ctrl-rot" min="-35" max="35" step="1" value="0">
+            </div>
+
+            <div>
+              <div class="d-flex justify-content-between small">
+                <span>Fabric Opacity</span>
+                <span class="font-monospace text-muted" id="ar-val-opacity">96%</span>
+              </div>
+              <input type="range" class="form-range" id="ar-ctrl-opacity" min="0.40" max="1.00" step="0.02" value="0.96">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Embedded Catalog & Initial Configuration -->
+<script id="ar-catalog-data" type="application/json">{{ ar_catalog_json|safe }}</script>
+<script id="ar-initial-ids" type="application/json">{{ initial_product_ids_json|safe }}</script>
+<script id="ar-studio-models" type="application/json">{{ studio_models_json|safe }}</script>
+<script>
+  window.AR_TRYON_BOOT = {
+    initialColor: "{{ initial_color|escapejs }}",
+    initialSize: "{{ initial_size|escapejs }}"
+  };
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/ar_tryon.js' %}?v=1.2"></script>
+{% endblock %}
