@@ -19,8 +19,10 @@
 - **Natural Language Product Discovery**: Understands occasion requests (e.g., *"monochrome evening cocktail look"* or *"breathable summer linen"*).
 
 ### 🛍️ Storefront & Shopping Experience
+- **Virtual Try-On (AR) Studio (`/virtual-try-on/`)**: Real-time augmented reality fitting powered by **MediaPipe Pose Landmarker** (`@mediapipe/tasks-vision`) and HTML5 Canvas, with Live Webcam AR mirror, Photo Upload, and Studio Model presets.
+- **Smart AR Garment Cutouts & Multi-Layer Try-On**: Automated transparent garment cutouts with waist-tapered torso alignment, neck/head occlusion, size-fit scaling (`S`–`XXL`), snapshot capture, and optional **Gemini AI Fit & Render** (`/api/ar/gemini-tryon/`).
 - **Luxury Product Catalog**: Categorized collections, multi-image galleries, and dynamic filtering.
-- **Outfit Studio (Mix & Match)**: Interactive wardrobe builder allowing customers to pair tops, bottoms, outerwear, footwear, and accessories with complete bundle discounts.
+- **Outfit Studio (Mix & Match)**: Interactive wardrobe builder allowing customers to pair tops, bottoms, outerwear, footwear, and accessories with complete bundle discounts and 1-click *"Try This Outfit in AR"*.
 - **Product Variants**: Independent SKU management for clothing sizes (S, M, L, XL) and color variants with real-time stock tracking.
 - **Interactive Cart & Wishlist**: Slide-out AJAX cart drawer, item quantity updates, and a one-click "Move All to Bag" wishlist action.
 - **Customer Reviews**: Verified customer reviews with 5-star rating breakdowns.
@@ -42,9 +44,9 @@
 ## Tech Stack
 
 - **Backend**: Python 3.12 / 3.14, Django 5
-- **Artificial Intelligence**: Google Gemini 1.5 Flash (`google-generativeai`), Hybrid Semantic Fallback Engine
+- **Artificial Intelligence & AR**: Google Gemini (`google-generativeai`), MediaPipe Pose Landmarker (`@mediapipe/tasks-vision`), Hybrid Semantic Fallback Engine
 - **Database**: PostgreSQL (Neon Cloud / Serverless) or SQLite for local testing
-- **Frontend**: HTML5, Vanilla CSS / Bootstrap 5, JavaScript (ES6+), FontAwesome, Bootstrap Icons
+- **Frontend**: HTML5 Canvas, Vanilla CSS / Bootstrap 5, JavaScript (ES6+), FontAwesome, Bootstrap Icons
 - **Static & Media**: WhiteNoise (compressed static asset serving), Pillow
 - **Deployment**: Gunicorn (multi-threaded workers), Render.com
 
